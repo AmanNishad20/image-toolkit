@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Image Toolkit</title>
+<style>
+  :root { --ink:#1c1b19; --paper:#faf8f4; --line:#d8d3c8; --accent:#2f5d4f; --accent-soft:#e7efe9; --muted:#7a7468; --warn:#8a5a20; --warn-bg:#f5ecdd;
+    box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --ink:#efeae2; --paper:#1a1918; --line:#38352e; --accent:#7fbfa5; --accent-soft:#23322b; --muted:#a49d8d; --warn:#e3b273; --warn-bg:#2e2718; } }
+  :root[data-theme="dark"]{ --ink:#efeae2; --paper:#1a1918; --line:#38352e; --accent:#7fbfa5; --accent-soft:#23322b; --muted:#a49d8d; --warn:#e3b273; --warn-bg:#2e2718; }
+  * { box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{ margin:0; font-family:'Iowan Old Style','Georgia',serif; background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; }
+  .app{ max-width:960px; margin:0 auto; padding:28px 20px 60px; }
+  h1{ font-size:1.5rem; font-weight:600; letter-spacing:-.01em; margin:0 0 4px; }
+  .sub{ color:var(--muted); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.9rem; margin:0; line-height:1.5; }
+  .sans{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+  .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; gap:12px; }
+  .linkbtn{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.8rem; color:var(--accent); background:none; border:none; cursor:pointer; text-decoration:underline; padding:0; white-space:nowrap; }
+  .screen{ display:none; }
+  .screen.active{ display:block; }
+  label{ display:block; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.78rem; color:var(--muted); margin-bottom:8px; }
+  h2{ font-size:1.05rem; font-weight:600; margin:0 0 6px; }
+  h2.section{ margin-top:30px; }
+  .feature-cards{ display:flex; flex-direction:column; gap:12px; }
+  .feature-card{ display:flex; align-items:center; gap:14px; text-align:left; border:1px solid var(--line); border-radius:12px; padding:16px 18px; background:transparent; cursor:pointer; color:var(--ink); transition:border-color .15s,background .15s,opacity .15s; width:100%; }
+  .feature-card:hover{ border-color:var(--accent); background:var(--accent-soft); }
+  .feature-card.disabled{ opacity:.42; cursor:not-allowed; pointer-events:none; }
+  .feature-card .ic{ font-size:1.5rem; }
+  .feature-card .tx b{ display:block; font-size:.98rem; }
+  .feature-card .tx span{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.8rem; color:var(--muted); }
+  .drop{ border:1.5px dashed var(--line); border-radius:10px; padding:30px 16px; text-align:center; cursor:pointer; transition:border-color .15s,background .15s; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+  .drop:hover,.drop.drag{ border-color:var(--accent); background:var(--accent-soft); }
+  .drop input{ display:none; }
+  .drop-icon{ font-size:1.6rem; margin-bottom:8px; opacity:.7; }
+  .drop-text{ font-size:.9rem; color:var(--muted); }
+  .drop-sub{ font-size:.76rem; color:var(--muted); margin-top:4px; }
+  .file-row{ display:flex; align-items:center; gap:14px; margin-top:14px; }
+  .file-row img{ max-width:70px; max-height:70px; border-radius:6px; border:1px solid var(--line); object-fit:cover; }
+  .file-row .meta{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.82rem; color:var(--muted); flex:1; }
+  .file-row button{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.82rem; color:var(--accent); background:none; border:none; cursor:pointer; text-decoration:underline; }
+  .privacy-note{ text-align:center; margin-top:32px; padding-top:18px; border-top:1px solid var(--line); }
+  .chip-row{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .chip{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.82rem; padding:7px 13px; border-radius:20px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; transition:all .15s; }
+  .chip.active{ background:var(--accent); border-color:var(--accent); color:var(--paper); }
+  .grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:end; }
+  input[type="number"]{ width:100%; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.95rem; padding:9px 11px; border-radius:8px; border:1px solid var(--line); background:var(--paper); color:var(--ink); }
+  input:disabled{ opacity:.45; cursor:not-allowed; }
+  input:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+  .check-row{ display:flex; align-items:flex-start; gap:8px; margin:14px 0 0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.82rem; color:var(--muted); }
+  .check-row input{ accent-color:var(--accent); margin-top:2px; }
+  .ratio-line{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.8rem; color:var(--muted); margin:10px 0 0; }
+  .ratio-line b{ color:var(--accent); }
+  .range-row{ display:flex; align-items:center; gap:10px; margin-top:4px; }
+  .range-row input[type="range"]{ flex:1; accent-color:var(--accent); min-width:0; }
+  .range-row input[type="range"]:disabled{ accent-color:var(--muted); }
+  .range-row span{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.8rem; color:var(--muted); min-width:42px; text-align:right; }
+  .radio-row{ display:flex; flex-direction:column; gap:8px; margin-bottom:16px; font-size:.86rem; }
+  .radio-opt{ display:flex; align-items:center; gap:8px; cursor:pointer; margin:0; color:var(--ink); }
+  .radio-opt input{ accent-color:var(--accent); }
+  .target-row{ display:flex; gap:8px; margin-top:4px; align-items:center; }
+  .target-row input{ flex:1; }
+  .fmt-badge{ font-size:.86rem; margin-bottom:16px; }
+  .fmt-badge b{ color:var(--accent); }
+  .warn-box{ background:var(--warn-bg); color:var(--warn); border-radius:10px; padding:14px 16px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.85rem; line-height:1.5; }
+  .btn{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.88rem; font-weight:600; padding:11px 18px; border-radius:9px; border:none; cursor:pointer; white-space:nowrap; }
+  .btn-primary{ background:var(--accent); color:var(--paper); }
+  .btn-secondary{ background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+  .hint{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.78rem; color:var(--muted); margin-top:8px; line-height:1.5; }
+  .editor-grid{ display:grid; grid-template-columns:1fr 1fr; gap:32px; align-items:start; }
+  .size-compare{ display:flex; gap:12px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:.85rem; flex-wrap:wrap; }
+  .size-box{ background:var(--accent-soft); border-radius:8px; padding:10px 14px; flex:1; min-width:90px; }
+  .size-box .k{ color:var(--muted); font-size:.72rem; display:block; margin-bottom:2px; }
+  .size-box .v{ font-weight:600; color:var(--accent); font-size:1rem; }
+  .compare-wrap{ position:relative; border-radius:8px; overflow:hidden; background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/16px 16px; margin-top:16px; aspect-ratio:4/3; }
+  .compare-wrap img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; user-select:none; -webkit-user-drag:none; }
+  .compare-new{ clip-path:inset(0 50% 0 0); }
+  .compare-line{ position:absolute; top:0; bottom:0; left:50%; width:2px; background:var(--accent); pointer-events:none; box-shadow:0 0 0 1px rgba(0,0,0,.15); }
+  .compare-slider{ width:100%; accent-color:var(--accent); margin-top:10px; }
+  [data-feature-panel]{ display:none; }
+  @media (max-width:720px){ .editor-grid{ grid-template-columns:1fr; } }
+  @media (max-width:420px){ .app{ padding:20px 14px 48px; } .target-row{ flex-direction:column; align-items:stretch; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div><h1>Image Toolkit</h1><p class="sub" id="subtitle">Compress, convert or resize — right in your browser.</p></div>
+    <button class="linkbtn" id="resetBtn" style="display:none;">↺ Start over</button>
+  </div>
+
+  <!-- Home: upload + tool picker together -->
+  <div class="screen active" data-screen="home">
+    <h2>1. Add your image</h2>
+    <div class="drop" id="dropZone">
+      <input type="file" id="fileInput" accept="image/*">
+      <div class="drop-icon">🖼️</div>
+      <div class="drop-text">Tap to choose an image, or drag one here</div>
+      <div class="drop-sub">or paste an image with Ctrl+V / Cmd+V</div>
+    </div>
+    <div class="file-row" id="fileRow" style="display:none;">
+      <img id="thumb" alt="">
+      <div class="meta" id="origMeta"></div>
+      <button id="changeFile">Change</button>
+    </div>
+
+    <h2 class="section">2. What do you want to do?</h2>
+    <div class="feature-cards">
+      <button class="feature-card disabled" data-feature="compress"><span class="ic">🗜️</span><span class="tx"><b>Compress Image</b><span>Shrink the file size — keeps the original format</span></span></button>
+      <button class="feature-card disabled" data-feature="convert"><span class="ic">🔁</span><span class="tx"><b>Convert Format</b><span>Switch between PNG, JPEG, WebP and more</span></span></button>
+      <button class="feature-card disabled" data-feature="resize"><span class="ic">📐</span><span class="tx"><b>Resize Dimensions</b><span>Set an exact width and height, or use a preset</span></span></button>
+    </div>
+
+    <p class="hint privacy-note">🔒 Nothing is uploaded or saved anywhere — every tool above runs locally in your browser, and your image never leaves this tab.</p>
+  </div>
+
+  <!-- Edit + live preview -->
+  <div class="screen" data-screen="edit">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 id="editTitle">Edit</h2>
+      <button class="linkbtn" id="backToPick">← Choose a different tool</button>
+    </div>
+
+    <div class="editor-grid">
+      <div>
+        <div data-feature-panel="compress">
+          <p class="fmt-badge sans">Format: <b id="compressFmtLabel">JPEG</b> <span style="color:var(--muted);">(kept unchanged — compress only changes file size)</span></p>
+          <div class="warn-box" id="compressWarn" style="display:none;">
+            ⚠️ <b id="compressWarnFmt">PNG</b> is a lossless format — its pixels aren't discarded, so a quality-based compression doesn't meaningfully shrink it here. Convert it to JPEG or WebP instead for real size savings.
+            <div style="margin-top:12px;"><button class="btn btn-secondary sans" id="goConvertBtn">Switch to Convert →</button></div>
+          </div>
+          <div id="compressControls">
+            <div class="radio-row sans">
+              <label class="radio-opt"><input type="radio" name="compressMode" value="quality" checked> By quality</label>
+              <label class="radio-opt"><input type="radio" name="compressMode" value="target"> By exact target size</label>
+            </div>
+            <label>Quality</label>
+            <div class="range-row"><input type="range" id="compressQuality" min="1" max="100" step="1" value="80"><span id="compressQualityLabel" class="sans">80%</span></div>
+            <label style="margin-top:16px;">Target file size</label>
+            <div class="target-row"><input type="number" id="targetKB" placeholder="e.g. 200" disabled><span class="sans" style="color:var(--muted);font-size:.82rem;">KB</span></div>
+            <p class="hint" id="targetHint" style="display:none;">Searching for the closest quality…</p>
+          </div>
+        </div>
+
+        <div data-feature-panel="convert">
+          <p class="fmt-badge sans">Current format: <b id="convertCurrentFmt">JPEG</b></p>
+          <label>Convert to</label>
+          <div class="chip-row" id="convertFmtChips"></div>
+          <div id="convertQualityBlock" style="display:none;">
+            <label>Quality</label>
+            <div class="range-row"><input type="range" id="convertQuality" min="1" max="100" step="1" value="92"><span id="convertQualityLabel" class="sans">92%</span></div>
+          </div>
+          <p class="hint" id="convertPngHint" style="display:none;">PNG is lossless, so there's no quality slider — it keeps every pixel exactly, which usually means a larger file than JPEG, WebP or AVIF.</p>
+        </div>
+
+        <div data-feature-panel="resize">
+          <div class="chip-row" id="dimPresets">
+            <button class="chip active" data-preset="original">Original size</button>
+            <button class="chip" data-w="1080" data-h="1080">Square 1080×1080</button>
+            <button class="chip" data-w="1200" data-h="675">Landscape 1200×675</button>
+            <button class="chip" data-w="1920" data-h="1080">HD 1920×1080</button>
+            <button class="chip" data-w="3840" data-h="2160">4K 3840×2160</button>
+            <button class="chip" data-w="300" data-h="300">Thumbnail 300×300</button>
+            <button class="chip" id="customDim" data-custom="1">Custom</button>
+          </div>
+          <div class="grid-2">
+            <div><label>Width (px)</label><input type="number" id="outW" min="1"></div>
+            <div><label>Height (px)</label><input type="number" id="outH" min="1"></div>
+          </div>
+          <p class="ratio-line">Output ratio: <b id="ratioLabel">1:1</b></p>
+          <div class="check-row"><input type="checkbox" id="dontCrop"><label for="dontCrop" style="margin:0;">Don't crop — stretch the whole image to fit exactly (may distort if the ratio differs)</label></div>
+          <p class="hint" id="cropExplainHint">By default, if your width/height don't match the original ratio, the image is centre-cropped to fill the box with no stretching.</p>
+          <p class="hint" id="resizeNoopHint" style="display:none;">Same as the original dimensions — nothing will be re-encoded, so the file downloads unchanged.</p>
+        </div>
+      </div>
+
+      <div>
+        <div class="size-compare">
+          <div class="size-box"><span class="k">Original</span><span class="v" id="origSizeOut">—</span></div>
+          <div class="size-box"><span class="k">New file</span><span class="v" id="newSizeOut">—</span></div>
+          <div class="size-box"><span class="k">Change</span><span class="v" id="changeOut">—</span></div>
+        </div>
+        <p class="hint" id="editWarnHint" style="display:none;">This format can't be compressed further here — nothing to download until you switch tools.</p>
+
+        <div class="compare-wrap" id="compareWrap">
+          <img id="compareOrig" alt="original">
+          <img id="compareNew" class="compare-new" alt="edited">
+          <div class="compare-line" id="compareLine"></div>
+        </div>
+        <input type="range" id="compareSlider" class="compare-slider" min="0" max="100" value="50">
+        <p class="hint sans" style="text-align:center;margin-top:2px;">◀ drag to compare original / edited ▶</p>
+
+        <button class="btn btn-primary" id="downloadBtn" style="width:100%;margin-top:16px;" disabled>Download image</button>
+        <p class="hint sans" style="text-align:center;">📎 Photo metadata (EXIF/GPS) is automatically removed from every download.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const featureTitle={ compress:'Compress Image', convert:'Convert Format', resize:'Resize Dimensions' };
+  const fmtLabel=t=>({'image/jpeg':'JPEG','image/png':'PNG','image/webp':'WebP','image/avif':'AVIF','image/gif':'GIF','image/bmp':'BMP'}[t]||(t||'this format').replace('image/','').toUpperCase());
+  const BASE_FORMATS=[{fmt:'image/png',ext:'png',label:'PNG'},{fmt:'image/jpeg',ext:'jpg',label:'JPEG'},{fmt:'image/webp',ext:'webp',label:'WebP'}];
+  let AVIF_SUPPORTED=false;
+  (function detectAvif(){
+    try{ const c=document.createElement('canvas'); c.width=1; c.height=1;
+      c.toBlob(b=>{ if(b&&b.type==='image/avif') AVIF_SUPPORTED=true; }, 'image/avif', 0.8);
+    }catch(e){}
+  })();
+
+  // Every tool below reads ONLY from `img` / `origW` / `origH` / `origFile` (the untouched
+  // original upload) plus its own panel's controls. Nothing carries a previous tool's output
+  // forward, so compress, convert and resize are fully independent of one another.
+  let activeFeature=null, img=null, origW=0, origH=0, origFile=null, origDataURL=null, currentBlob=null, outExt='png';
+  let debounceTimer=null, renderToken=0;
+  let compressInited=false, convertInited=false, resizeInited=false;
+
+  const resetBtn=document.getElementById('resetBtn');
+  function fmtBytes(b){ if(b<1024) return b+' B'; if(b<1024*1024) return (b/1024).toFixed(1)+' KB'; return (b/1024/1024).toFixed(2)+' MB'; }
+  function gcd(a,b){ return b? gcd(b,a%b) : a; }
+
+  function showScreen(name){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.dataset.screen===name));
+    resetBtn.style.display = name==='home' ? 'none':'inline';
+  }
+
+  function resetAll(){
+    img=null; origFile=null; origDataURL=null; currentBlob=null; activeFeature=null;
+    compressInited=false; convertInited=false; resizeInited=false;
+    fileRow.style.display='none'; dropZone.style.display='block'; fileInput.value='';
+    document.querySelectorAll('.feature-card').forEach(c=>c.classList.add('disabled'));
+    showScreen('home');
+  }
+  resetBtn.addEventListener('click',resetAll);
+
+  // ---- Upload ----
+  const fileInput=document.getElementById('fileInput'), dropZone=document.getElementById('dropZone');
+  const fileRow=document.getElementById('fileRow'), thumb=document.getElementById('thumb'), origMeta=document.getElementById('origMeta'), changeFile=document.getElementById('changeFile');
+  const compareOrig=document.getElementById('compareOrig');
+
+  function loadFile(file){
+    if(!file||!file.type.startsWith('image/')) return;
+    origFile=file;
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const image=new Image();
+      image.onload=()=>{
+        img=image; origW=image.width; origH=image.height; origDataURL=e.target.result;
+        thumb.src=origDataURL; compareOrig.src=origDataURL;
+        origMeta.textContent=origW+'×'+origH+' px · '+fmtBytes(file.size)+' · '+fmtLabel(file.type);
+        fileRow.style.display='flex'; dropZone.style.display='none';
+        document.querySelectorAll('.feature-card').forEach(c=>c.classList.remove('disabled'));
+      };
+      image.src=e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  dropZone.addEventListener('click',()=>fileInput.click());
+  fileInput.addEventListener('change',e=>loadFile(e.target.files[0]));
+  ['dragover','dragenter'].forEach(ev=>dropZone.addEventListener(ev,e=>{e.preventDefault();dropZone.classList.add('drag');}));
+  ['dragleave','drop'].forEach(ev=>dropZone.addEventListener(ev,e=>{e.preventDefault();dropZone.classList.remove('drag');}));
+  dropZone.addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0]);});
+  changeFile.addEventListener('click',resetAll);
+  window.addEventListener('paste',e=>{
+    const active=document.querySelector('.screen.active');
+    if(!active||active.dataset.screen!=='home') return;
+    const items=(e.clipboardData&&e.clipboardData.items)||[];
+    for(const it of items){ if(it.type&&it.type.startsWith('image/')){ const f=it.getAsFile(); if(f){ loadFile(f); break; } } }
+  });
+
+  // ---- Tool selection (cards live on the home screen, disabled until an image is loaded) ----
+  document.querySelectorAll('.feature-card').forEach(c=>c.addEventListener('click',()=>{ if(!img) return; selectFeature(c.dataset.feature); }));
+  document.getElementById('backToPick').addEventListener('click',()=>showScreen('home'));
+
+  function selectFeature(f){
+    activeFeature=f;
+    document.getElementById('editTitle').textContent=featureTitle[f];
+    document.querySelectorAll('[data-feature-panel]').forEach(p=>p.style.display=p.dataset.featurePanel===f?'block':'none');
+    showScreen('edit');
+    if(f==='compress') initCompressPanel();
+    if(f==='convert') initConvertPanel();
+    if(f==='resize') initResizePanel();
+  }
+
+  // ---- Shared render/export/compare ----
+  const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
+  const origSizeOut=document.getElementById('origSizeOut'), newSizeOut=document.getElementById('newSizeOut'), changeOut=document.getElementById('changeOut');
+  const downloadBtn=document.getElementById('downloadBtn'), editWarnHint=document.getElementById('editWarnHint');
+  const compareWrap=document.getElementById('compareWrap'), compareNew=document.getElementById('compareNew');
+  const compareSlider=document.getElementById('compareSlider'), compareLine=document.getElementById('compareLine');
+
+  function setComparePct(pct){ compareNew.style.clipPath='inset(0 '+(100-pct)+'% 0 0)'; compareLine.style.left=pct+'%'; }
+  compareSlider.addEventListener('input',e=>setComparePct(e.target.value));
+
+  function scheduleRender(delay){ clearTimeout(debounceTimer); debounceTimer=setTimeout(renderPreview, delay===undefined?180:delay); }
+
+  function drawFull(c, cctx, w, h, format){
+    c.width=w; c.height=h; cctx.clearRect(0,0,w,h);
+    if(format==='image/jpeg'){ cctx.fillStyle='#fff'; cctx.fillRect(0,0,w,h); }
+    cctx.drawImage(img,0,0,w,h);
+  }
+  function cropRect(sw,sh,tw,th){
+    const srcR=sw/sh, tgtR=tw/th; let cw=sw,ch=sh,cx=0,cy=0;
+    if(srcR>tgtR){ cw=sh*tgtR; cx=(sw-cw)/2; } else if(srcR<tgtR){ ch=sw/tgtR; cy=(sh-ch)/2; }
+    return {cx,cy,cw,ch};
+  }
+  function drawResize(c, cctx, w, h, format, stretch){
+    c.width=w; c.height=h; cctx.clearRect(0,0,w,h);
+    if(format==='image/jpeg'){ cctx.fillStyle='#fff'; cctx.fillRect(0,0,w,h); }
+    if(stretch){ cctx.drawImage(img,0,0,w,h); }
+    else { const r=cropRect(origW,origH,w,h); cctx.drawImage(img,r.cx,r.cy,r.cw,r.ch,0,0,w,h); }
+  }
+
+  function updateSizeUI(blob, w, h){
+    editWarnHint.style.display='none';
+    origSizeOut.textContent=fmtBytes(origFile.size);
+    newSizeOut.textContent=fmtBytes(blob.size);
+    const diff=blob.size-origFile.size, pct=origFile.size?(diff/origFile.size*100).toFixed(0):0;
+    changeOut.textContent=(diff<=0?'−':'+')+Math.abs(pct)+'%';
+    downloadBtn.disabled=false;
+    compareWrap.style.aspectRatio=w+' / '+h;
+    compareNew.src=canvas.toDataURL('image/png');
+  }
+
+  function renderPreview(){
+    if(!img||!activeFeature) return;
+    const token=++renderToken;
+    let w,h,format,quality,ext;
+    if(activeFeature==='compress'){
+      if(!compressSupported()) return;
+      const mode=document.querySelector('input[name=compressMode]:checked').value;
+      if(mode==='target') return;
+      w=origW; h=origH; format=origFile.type; ext= format==='image/webp'?'webp':'jpg';
+      quality=document.getElementById('compressQuality').value/100;
+      drawFull(canvas, ctx, w, h, format);
+    } else if(activeFeature==='convert'){
+      const fmtBtn=document.querySelector('#convertFmtChips .chip.active');
+      if(!fmtBtn) return;
+      w=origW; h=origH; format=fmtBtn.dataset.fmt; ext=fmtBtn.dataset.ext;
+      quality= format==='image/png'?undefined:document.getElementById('convertQuality').value/100;
+      drawFull(canvas, ctx, w, h, format);
+    } else {
+      w=Math.max(1,parseInt(outW.value)||origW); h=Math.max(1,parseInt(outH.value)||origH);
+      format = ['image/png','image/webp'].includes(origFile.type) ? origFile.type : 'image/jpeg';
+      ext = format==='image/png'?'png':(format==='image/webp'?'webp':'jpg');
+      quality = format==='image/jpeg' ? 0.92 : undefined;
+      updateRatioLabel();
+      document.getElementById('resizeNoopHint').style.display = (w===origW&&h===origH) ? 'block':'none';
+      if(w===origW && h===origH && format===origFile.type){
+        drawResize(canvas,ctx,w,h,format,true);
+        currentBlob=origFile; outExt=ext;
+        updateSizeUI(origFile, w, h);
+        return;
+      }
+      drawResize(canvas, ctx, w, h, format, dontCrop.checked);
+    }
+    canvas.toBlob(blob=>{
+      if(token!==renderToken||!blob) return;
+      currentBlob=blob; outExt=ext;
+      updateSizeUI(blob, w, h);
+    }, format, quality);
+  }
+
+  downloadBtn.addEventListener('click',()=>{
+    if(!currentBlob) return;
+    const url=URL.createObjectURL(currentBlob);
+    const a=document.createElement('a'); a.href=url; a.download='image.'+outExt; a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  });
+
+  // ---- Compress panel ----
+  const compressQuality=document.getElementById('compressQuality'), compressQualityLabel=document.getElementById('compressQualityLabel');
+  const targetKB=document.getElementById('targetKB'), targetHint=document.getElementById('targetHint');
+  const compressWarn=document.getElementById('compressWarn'), compressWarnFmt=document.getElementById('compressWarnFmt');
+  const compressControls=document.getElementById('compressControls'), compressFmtLabel=document.getElementById('compressFmtLabel');
+
+  function compressSupported(){ return origFile && ['image/jpeg','image/webp'].includes(origFile.type); }
+
+  function initCompressPanel(){
+    compressFmtLabel.textContent=fmtLabel(origFile.type);
+    const ok=compressSupported();
+    compressWarn.style.display= ok?'none':'block';
+    compressWarnFmt.textContent=fmtLabel(origFile.type);
+    compressControls.style.display= ok?'block':'none';
+    if(!ok){
+      downloadBtn.disabled=true; editWarnHint.style.display='block';
+      drawFull(canvas,ctx,origW,origH,origFile.type);
+      compareWrap.style.aspectRatio=origW+' / '+origH; compareNew.src=canvas.toDataURL('image/png');
+      return;
+    }
+    if(!compressInited){
+      document.querySelector('input[name=compressMode][value=quality]').checked=true;
+      targetKB.value=''; targetKB.disabled=true;
+      compressQuality.disabled=false; compressQuality.value=80; compressQualityLabel.textContent='80%';
+      compressInited=true;
+    }
+    const mode=document.querySelector('input[name=compressMode]:checked').value;
+    if(mode==='target' && targetKB.value) matchTarget(); else scheduleRender(0);
+  }
+  document.getElementById('goConvertBtn').addEventListener('click',()=>selectFeature('convert'));
+  document.querySelectorAll('input[name=compressMode]').forEach(r=>r.addEventListener('change',e=>{
+    const target = e.target.value==='target';
+    targetKB.disabled=!target; compressQuality.disabled=target;
+    if(!target) scheduleRender(0); else if(targetKB.value) scheduleTarget();
+  }));
+  compressQuality.addEventListener('input',e=>{ compressQualityLabel.textContent=e.target.value+'%'; scheduleRender(); });
+  targetKB.addEventListener('input',scheduleTarget);
+  function scheduleTarget(){ clearTimeout(debounceTimer); debounceTimer=setTimeout(matchTarget,450); }
+
+  async function matchTarget(){
+    if(!img||!compressSupported()) return;
+    const kb=parseFloat(targetKB.value); if(!kb||kb<=0) return;
+    const targetBytes=kb*1024, token=++renderToken;
+    targetHint.style.display='block'; downloadBtn.disabled=true;
+    const c=document.createElement('canvas'), cctx=c.getContext('2d');
+    drawFull(c,cctx,origW,origH,origFile.type);
+    let lo=0.02, hi=1, best=null;
+    for(let i=0;i<8;i++){
+      const mid=(lo+hi)/2;
+      const blob=await new Promise(res=>c.toBlob(res, origFile.type, mid));
+      if(!best||Math.abs(blob.size-targetBytes)<Math.abs(best.blob.size-targetBytes)) best={blob,q:mid};
+      if(blob.size>targetBytes) hi=mid; else lo=mid;
+    }
+    if(token!==renderToken) return;
+    targetHint.style.display='none';
+    compressQuality.value=Math.round(best.q*100); compressQualityLabel.textContent=Math.round(best.q*100)+'%';
+    currentBlob=best.blob; outExt= origFile.type==='image/webp'?'webp':'jpg';
+    drawFull(canvas,ctx,origW,origH,origFile.type);
+    updateSizeUI(best.blob, origW, origH);
+  }
+
+  // ---- Convert panel ----
+  const convertQuality=document.getElementById('convertQuality'), convertQualityLabel=document.getElementById('convertQualityLabel');
+  const convertQualityBlock=document.getElementById('convertQualityBlock'), convertPngHint=document.getElementById('convertPngHint');
+  const convertFmtChips=document.getElementById('convertFmtChips'), convertCurrentFmt=document.getElementById('convertCurrentFmt');
+
+  function buildConvertChips(){
+    const all=BASE_FORMATS.concat(AVIF_SUPPORTED?[{fmt:'image/avif',ext:'avif',label:'AVIF'}]:[]);
+    const options=all.filter(f=>f.fmt!==origFile.type);
+    convertFmtChips.innerHTML='';
+    options.forEach((f,i)=>{
+      const b=document.createElement('button');
+      b.className='chip'+(i===0?' active':''); b.dataset.fmt=f.fmt; b.dataset.ext=f.ext; b.textContent=f.label;
+      convertFmtChips.appendChild(b);
+    });
+  }
+  function initConvertPanel(){
+    convertCurrentFmt.textContent=fmtLabel(origFile.type);
+    if(!convertInited){ buildConvertChips(); convertInited=true; }
+    const active=document.querySelector('#convertFmtChips .chip.active');
+    if(active) toggleConvertQuality(active.dataset.fmt);
+    scheduleRender(0);
+  }
+  function toggleConvertQuality(fmt){
+    const isPng = fmt==='image/png';
+    convertQualityBlock.style.display = isPng?'none':'block';
+    convertPngHint.style.display = isPng?'block':'none';
+  }
+  convertFmtChips.addEventListener('click',e=>{
+    const b=e.target.closest('.chip'); if(!b) return;
+    document.querySelectorAll('#convertFmtChips .chip').forEach(c=>c.classList.remove('active')); b.classList.add('active');
+    toggleConvertQuality(b.dataset.fmt);
+    scheduleRender(0);
+  });
+  convertQuality.addEventListener('input',e=>{ convertQualityLabel.textContent=e.target.value+'%'; scheduleRender(); });
+
+  // ---- Resize panel ----
+  const outW=document.getElementById('outW'), outH=document.getElementById('outH'), dontCrop=document.getElementById('dontCrop'), ratioLabel=document.getElementById('ratioLabel');
+  function updateRatioLabel(){
+    const w=parseInt(outW.value)||1, h=parseInt(outH.value)||1, g=gcd(w,h)||1;
+    ratioLabel.textContent=(w/g)+':'+(h/g);
+  }
+  function initResizePanel(){
+    if(!resizeInited){
+      outW.value=origW; outH.value=origH; dontCrop.checked=false;
+      document.querySelectorAll('#dimPresets .chip').forEach(c=>c.classList.remove('active'));
+      document.querySelector('#dimPresets [data-preset="original"]').classList.add('active');
+      resizeInited=true;
+    }
+    updateRatioLabel();
+    scheduleRender(0);
+  }
+  document.getElementById('dimPresets').addEventListener('click',e=>{
+    const btn=e.target.closest('.chip'); if(!btn) return;
+    document.querySelectorAll('#dimPresets .chip').forEach(c=>c.classList.remove('active')); btn.classList.add('active');
+    if(!btn.dataset.custom){
+      if(btn.dataset.preset==='original'){ outW.value=origW; outH.value=origH; }
+      else { outW.value=btn.dataset.w; outH.value=btn.dataset.h; }
+      updateRatioLabel();
+      scheduleRender(0);
+    }
+  });
+  function markCustom(){ document.querySelectorAll('#dimPresets .chip').forEach(c=>c.classList.remove('active')); document.getElementById('customDim').classList.add('active'); }
+  outW.addEventListener('input',()=>{ markCustom(); updateRatioLabel(); scheduleRender(); });
+  outH.addEventListener('input',()=>{ markCustom(); updateRatioLabel(); scheduleRender(); });
+  dontCrop.addEventListener('change',()=>scheduleRender(0));
+})();
+</script>
+</body>
+</html>
