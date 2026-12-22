@@ -13,7 +13,7 @@ A lightweight, browser-based image utility for compressing, converting, and resi
 - **File details**: View original dimensions and file size before downloading.
 - **Privacy-friendly**: Processing happens locally in the browser. Metadata such as EXIF/GPS data is removed from downloads.
 - **Multiple input methods**: Choose a file, drag and drop an image, or paste from the clipboard.
-- **Responsive theme**: Automatically follows the system light/dark preference, with a manual theme toggle.
+- **Light and dark themes**: The interface follows the system color preference.
 
 ## Running locally
 
